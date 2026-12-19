@@ -228,13 +228,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         return run_doctor(as_json=as_json or bool(getattr(args, "as_json", False)))
 
     if args.cmd == "ui":
-        from employeelock.ui import serve
+        from employeelock.ui import cli_port_choice, port_in_use, serve
 
+        port, fallback = cli_port_choice(args.port, 8871, argv=raw)
         try:
-            serve(host=args.host, port=args.port)
+            serve(host=args.host, port=port, fallback=fallback)
         except ValueError as exc:
             return _fail(str(exc), "employeelock ui")
         except OSError as exc:
+            if port_in_use(exc):
+                return _fail(
+                    f"Could not listen on {args.host}:{port}: address already in use "
+                    "(by EmployeeLock or another local app).",
+                    "employeelock ui --port <other port>",
+                )
             return _fail(
                 f"Could not open the local page ({exc}).",
                 "employeelock ui --port 8871",
