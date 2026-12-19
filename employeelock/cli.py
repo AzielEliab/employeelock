@@ -22,6 +22,25 @@ from openpyxl.utils.exceptions import InvalidFileException
 from employeelock import __version__
 from employeelock.engine import append_row, import_files, init_workbook, verify_workbook
 
+
+def port_number(value: str) -> int:
+    """argparse type for --port: a whole number from 0 to 65535 (0 = OS-picked free port).
+
+    Rejects out-of-range values up front with a usage error (exit 2) instead of
+    letting the bind fail later with OverflowError.
+    """
+    try:
+        port = int(value)
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError(
+            f"port must be a whole number from 0 to 65535 (got {value!r})"
+        ) from None
+    if not 0 <= port <= 65535:
+        raise argparse.ArgumentTypeError(
+            f"port must be a whole number from 0 to 65535 (got {port})"
+        )
+    return port
+
 WELCOME = """\
 EmployeeLock keeps a local workbook of what happened, what followed, and who owns each record.
 
@@ -155,7 +174,7 @@ def _build_parser() -> EmployeeParser:
 
     p_ui = sub.add_parser("ui", help="Open the local workbook on 127.0.0.1:8871.")
     p_ui.add_argument("--host", default="127.0.0.1", help="Loopback host (default 127.0.0.1).")
-    p_ui.add_argument("--port", type=int, default=8871, help="Port (default 8871).")
+    p_ui.add_argument("--port", type=port_number, default=8871, help="Port (default 8871).")
 
     p_doc = sub.add_parser("doctor", help="Check this install.")
     p_doc.add_argument("--json", action="store_true", dest="as_json", help="Print doctor results as JSON.")
